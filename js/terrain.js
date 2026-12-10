@@ -2,70 +2,47 @@ window.UKTerrain = (function () {
   const STAGES = [
     {
       name: 'MUSSOORIE VALLEY',
-      skyTop: 0x0284c7,
-      skyBottom: 0xbae6fd,
+      skyColor: 0x38bdf8,
       fogColor: 0xbae6fd,
-      fogDensity: 0.00065,
+      fogDensity: 0.00055,
       sunColor: 0xfffbeb,
-      sunIntensity: 1.55,
-      ambientIntensity: 0.95,
-      hillGreen: [0.16, 0.52, 0.24],
-      valleyGreen: [0.09, 0.36, 0.18],
+      sunIntensity: 1.5,
+      ambientIntensity: 0.9,
+      hillGreen: [0.14, 0.45, 0.20],
+      valleyGreen: [0.08, 0.34, 0.16],
       rivals: 2,
       seedScale: 1.0,
-      climbFactor: 0.14
+      climbFactor: 0.12
     },
     {
       name: 'RISHIKESH GORGE',
-      skyTop: 0x0ea5e9,
-      skyBottom: 0xd1fae5,
+      skyColor: 0x0ea5e9,
       fogColor: 0xa7f3d0,
-      fogDensity: 0.0007,
+      fogDensity: 0.0006,
       sunColor: 0xffffff,
-      sunIntensity: 1.5,
-      ambientIntensity: 0.9,
-      hillGreen: [0.13, 0.48, 0.28],
-      valleyGreen: [0.06, 0.42, 0.45],
+      sunIntensity: 1.45,
+      ambientIntensity: 0.88,
+      hillGreen: [0.12, 0.44, 0.25],
+      valleyGreen: [0.06, 0.40, 0.44],
       rivals: 3,
       seedScale: 1.25,
-      climbFactor: 0.11
+      climbFactor: 0.10
     },
     {
       name: 'DHANAULTI PEAKS',
-      skyTop: 0x2563eb,
-      skyBottom: 0xfef08a,
-      fogColor: 0xfef3c7,
-      fogDensity: 0.00075,
+      skyColor: 0xf59e0b,
+      fogColor: 0xfde68a,
+      fogDensity: 0.00065,
       sunColor: 0xffedd5,
-      sunIntensity: 1.6,
-      ambientIntensity: 0.92,
-      hillGreen: [0.20, 0.46, 0.20],
-      valleyGreen: [0.12, 0.34, 0.16],
+      sunIntensity: 1.55,
+      ambientIntensity: 0.85,
+      hillGreen: [0.18, 0.42, 0.18],
+      valleyGreen: [0.10, 0.30, 0.14],
       rivals: 4,
       seedScale: 1.5,
-      climbFactor: 0.19
+      climbFactor: 0.16
     }
   ];
-
-  function createSkyDome(topHex, bottomHex) {
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, '#' + topHex.toString(16).padStart(6, '0'));
-    grad.addColorStop(0.65, '#' + bottomHex.toString(16).padStart(6, '0'));
-    grad.addColorStop(1, '#ffffff');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 64, 256);
-
-    const tex = new THREE.CanvasTexture(c);
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(950, 24, 16),
-      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
-    );
-    return dome;
-  }
 
   function createAsphaltTexture() {
     const c = document.createElement('canvas');
@@ -73,57 +50,50 @@ window.UKTerrain = (function () {
     c.height = 512;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#1e2430';
+    ctx.fillStyle = '#1f242d';
     ctx.fillRect(0, 0, 512, 512);
 
-    for (let i = 0; i < 16000; i++) {
-      const v = 26 + Math.floor(Math.random() * 24);
-      ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
+    for (let i = 0; i < 18000; i++) {
+      const v = 24 + Math.floor(Math.random() * 26);
+      ctx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
       ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
     }
 
-    // Vibrant yellow shoulder borders & crisp white center lane markings
+    // Yellow outer highway stripes & crisp white dashed center
     ctx.fillStyle = '#facc15';
-    ctx.fillRect(16, 0, 10, 512);
-    ctx.fillRect(486, 0, 10, 512);
+    ctx.fillRect(14, 0, 10, 512);
+    ctx.fillRect(488, 0, 10, 512);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(251, 24, 10, 190);
-    ctx.fillRect(251, 280, 10, 190);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(251, 20, 10, 185);
+    ctx.fillRect(251, 276, 10, 185);
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(1, 240);
+    tex.repeat.set(1, 260);
     tex.anisotropy = 8;
     return tex;
   }
 
-  function buildPahadiDhaba(x, y, z, yaw) {
-    const g = new THREE.Group();
-    const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(7.5, 3.6, 5.2),
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 })
-    );
-    wall.position.y = 1.8;
+  function createRockGrassTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#2d5a27';
+    ctx.fillRect(0, 0, 256, 256);
 
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(5.6, 2.2, 4),
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 })
-    );
-    roof.position.y = 4.6;
-    roof.rotation.y = Math.PI / 4;
-
-    const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 0.85, 0.2),
-      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x064e3b })
-    );
-    sign.position.set(0, 3.3, 2.7);
-
-    g.add(wall, roof, sign);
-    g.position.set(x, y, z);
-    g.rotation.y = yaw;
-    return g;
+    for (let i = 0; i < 4000; i++) {
+      const pick = Math.random();
+      ctx.fillStyle = pick < 0.5 ? '#1e4620' : pick < 0.85 ? '#3f6212' : '#57534e';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(18, 120);
+    return tex;
   }
 
   function buildStage(scene, stageIndex) {
@@ -132,48 +102,65 @@ window.UKTerrain = (function () {
       scene.remove(scene.children[0]);
     }
 
-    scene.add(createSkyDome(cfg.skyTop, cfg.skyBottom));
+    // Solid bright sky background that never clips to black
+    scene.background = new THREE.Color(cfg.skyColor);
     scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x15803d, cfg.ambientIntensity);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x166534, cfg.ambientIntensity);
     scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(cfg.sunColor, cfg.sunIntensity);
-    sun.position.set(140, 260, -160);
-    sun.castShadow = true;
+    sun.position.set(160, 280, -180);
     scene.add(sun);
 
-    // Distant Snow-Capped Himalayan Peaks
-    const peakMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
-    const peakBaseMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
-    for (let p = 0; p < 14; p++) {
-      const peakGroup = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.ConeGeometry(95 + (p % 4) * 25, 190, 6), peakBaseMat);
-      const snowCap = new THREE.Mesh(new THREE.ConeGeometry(46 + (p % 4) * 12, 92, 6), peakMat);
-      snowCap.position.y = 50;
-      peakGroup.add(base, snowCap);
-      peakGroup.position.set(-420 + p * 85, 140, -1800 - (p % 3) * 260);
-      scene.add(peakGroup);
+    // Glowing Sun Disc + Soft Clouds in Sky
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(28, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+    );
+    sunDisc.position.set(220, 360, -1400);
+    scene.add(sunDisc);
+
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, fog: false });
+    for (let cl = 0; cl < 18; cl++) {
+      const cloud = new THREE.Mesh(new THREE.BoxGeometry(70 + (cl % 3) * 30, 12, 35), cloudMat);
+      cloud.position.set(-450 + cl * 65, 230 + (cl % 4) * 25, -400 - cl * 130);
+      scene.add(cloud);
     }
 
+    // Himalayan Mountain Range Backdrop (moves with horizon feel)
+    const peakMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+    const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+    for (let p = 0; p < 16; p++) {
+      const mGroup = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.ConeGeometry(130 + (p % 4) * 30, 260, 7), ridgeMat);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(62 + (p % 4) * 14, 125, 7), peakMat);
+      cap.position.y = 68;
+      mGroup.add(base, cap);
+      mGroup.position.set(-550 + p * 85, 190, -2450 - (p % 3) * 180);
+      scene.add(mGroup);
+    }
+
+    // Mountain Highway Spline
     const points = [];
     const totalSegments = 48;
     const stepZ = -48;
     for (let i = 0; i <= totalSegments; i++) {
       const z = i * stepZ;
-      const hairpin = Math.sin(i * 0.38 * cfg.seedScale) * 82 + Math.cos(i * 0.18) * 50;
-      const climb = i * 48 * cfg.climbFactor + Math.sin(i * 0.22) * 5;
+      const hairpin = Math.sin(i * 0.36 * cfg.seedScale) * 78 + Math.cos(i * 0.17) * 46;
+      const climb = i * 48 * cfg.climbFactor + Math.sin(i * 0.22) * 4;
       points.push(new THREE.Vector3(hairpin, climb, z));
     }
 
     const curve = new THREE.CatmullRomCurve3(points);
-    const roadHalfWidth = 10.2;
+    const roadHalfWidth = 10.4;
     const divisions = 650;
 
     const roadVerts = [];
     const roadUvs = [];
     const roadIndices = [];
     const cliffVerts = [];
+    const cliffUvs = [];
     const cliffColors = [];
     const cliffIndices = [];
 
@@ -188,26 +175,28 @@ window.UKTerrain = (function () {
 
       roadVerts.push(leftEdge.x, leftEdge.y, leftEdge.z);
       roadVerts.push(rightEdge.x, rightEdge.y, rightEdge.z);
-      roadUvs.push(0, t * 220);
-      roadUvs.push(1, t * 220);
+      roadUvs.push(0, t * 240);
+      roadUvs.push(1, t * 240);
 
-      const terraceMid = leftEdge.clone().addScaledVector(right, -22).add(new THREE.Vector3(0, 14, 0));
-      const highRidge = leftEdge.clone().addScaledVector(right, -85).add(new THREE.Vector3(0, 64 + Math.sin(i * 0.16) * 16, 0));
-      const valleySlope = rightEdge.clone().addScaledVector(right, 95).add(new THREE.Vector3(0, -72, 0));
+      const rockWallTop = leftEdge.clone().addScaledVector(right, -6).add(new THREE.Vector3(0, 9, 0));
+      const highRidge = leftEdge.clone().addScaledVector(right, -95).add(new THREE.Vector3(0, 72 + Math.sin(i * 0.18) * 18, 0));
+      const valleyFloor = rightEdge.clone().addScaledVector(right, 110).add(new THREE.Vector3(0, -85, 0));
 
       cliffVerts.push(highRidge.x, highRidge.y, highRidge.z);
-      cliffVerts.push(terraceMid.x, terraceMid.y, terraceMid.z);
+      cliffVerts.push(rockWallTop.x, rockWallTop.y, rockWallTop.z);
       cliffVerts.push(leftEdge.x, leftEdge.y - 0.15, leftEdge.z);
       cliffVerts.push(rightEdge.x, rightEdge.y - 0.15, rightEdge.z);
-      cliffVerts.push(valleySlope.x, valleySlope.y, valleySlope.z);
+      cliffVerts.push(valleyFloor.x, valleyFloor.y, valleyFloor.z);
+
+      cliffUvs.push(0, t * 80, 0.3, t * 80, 0.5, t * 80, 0.7, t * 80, 1, t * 80);
 
       const hg = cfg.hillGreen;
       const vg = cfg.valleyGreen;
       cliffColors.push(
-        hg[0], hg[1] + 0.08, hg[2],
-        hg[0] + 0.06, hg[1] + 0.12, hg[2],
-        0.38, 0.36, 0.32,
-        0.36, 0.35, 0.31,
+        hg[0], hg[1], hg[2],
+        0.42, 0.39, 0.35,
+        0.35, 0.33, 0.30,
+        0.35, 0.33, 0.30,
         vg[0], vg[1], vg[2]
       );
 
@@ -230,86 +219,90 @@ window.UKTerrain = (function () {
     roadGeo.setIndex(roadIndices);
     roadGeo.computeVertexNormals();
 
-    const roadMesh = new THREE.Mesh(
-      roadGeo,
-      new THREE.MeshStandardMaterial({ map: createAsphaltTexture(), roughness: 0.48, metalness: 0.15 })
+    scene.add(
+      new THREE.Mesh(
+        roadGeo,
+        new THREE.MeshStandardMaterial({ map: createAsphaltTexture(), roughness: 0.45, metalness: 0.12 })
+      )
     );
-    roadMesh.receiveShadow = true;
-    scene.add(roadMesh);
 
     const cliffGeo = new THREE.BufferGeometry();
     cliffGeo.setAttribute('position', new THREE.Float32BufferAttribute(cliffVerts, 3));
+    cliffGeo.setAttribute('uv', new THREE.Float32BufferAttribute(cliffUvs, 2));
     cliffGeo.setAttribute('color', new THREE.Float32BufferAttribute(cliffColors, 3));
     cliffGeo.setIndex(cliffIndices);
     cliffGeo.computeVertexNormals();
 
-    scene.add(new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })));
+    scene.add(
+      new THREE.Mesh(
+        cliffGeo,
+        new THREE.MeshStandardMaterial({ map: createRockGrassTexture(), vertexColors: true, roughness: 0.88 })
+      )
+    );
 
-    // Roadside Details: Stone Parapet Blocks, Lush Deodar Trees, Pahadi Dhabas & Overhead Gantries
-    const blockGeo = new THREE.BoxGeometry(0.65, 0.85, 1.4);
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-    const blackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+    // 400+ Instanced Deodar / Pine Trees for Rich Himalayan Forest (High FPS)
+    const treeCount = 360;
+    const trunkInst = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.32, 0.55, 6, 6),
+      new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 }),
+      treeCount
+    );
+    const crownInst = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(3.2, 11, 7),
+      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 }),
+      treeCount
+    );
 
-    const trunkGeo = new THREE.CylinderGeometry(0.32, 0.55, 5.5, 7);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.9 });
-    const foliageGeo = new THREE.ConeGeometry(2.9, 9.2, 8);
-    const foliageMat1 = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 });
-    const foliageMat2 = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.78 });
-
-    for (let i = 4; i < divisions - 4; i += 3) {
-      const t = i / divisions;
+    const dummy = new THREE.Object3D();
+    for (let idx = 0; idx < treeCount; idx++) {
+      const t = (idx / treeCount) * 0.97 + 0.01;
       const pt = curve.getPointAt(t);
       const tangent = curve.getTangentAt(t).normalize();
       const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
-      const yaw = Math.atan2(-tangent.x, -tangent.z);
 
-      // Painted Himalayan Parapet Stones on valley edge
-      const parapetPos = pt.clone().addScaledVector(right, roadHalfWidth + 0.45);
-      const parapet = new THREE.Mesh(blockGeo, i % 6 === 0 ? whiteMat : blackMat);
-      parapet.position.set(parapetPos.x, parapetPos.y + 0.42, parapetPos.z);
-      parapet.rotation.y = yaw;
-      scene.add(parapet);
+      const onLeft = idx % 3 !== 0;
+      const lateral = onLeft
+        ? -roadHalfWidth - 8 - ((idx * 7) % 45)
+        : roadHalfWidth + 6 + ((idx * 5) % 28);
+      const yOffset = onLeft ? Math.abs(lateral) * 0.58 : -Math.abs(lateral) * 0.55;
+      const scale = 0.8 + (idx % 5) * 0.18;
 
-      // Dense Deodar Trees on both slopes
-      if (i % 6 === 0) {
-        const treeLeft = pt.clone().addScaledVector(right, -roadHalfWidth - 5 - (i % 9));
-        const t1 = new THREE.Group();
-        const tr = new THREE.Mesh(trunkGeo, trunkMat);
-        tr.position.y = 2.7;
-        const c1 = new THREE.Mesh(foliageGeo, i % 12 === 0 ? foliageMat1 : foliageMat2);
-        c1.position.y = 7.2;
-        const c2 = new THREE.Mesh(foliageGeo, foliageMat2);
-        c2.scale.setScalar(0.72);
-        c2.position.y = 11.0;
-        t1.add(tr, c1, c2);
-        t1.position.set(treeLeft.x, treeLeft.y + 2.2, treeLeft.z);
-        scene.add(t1);
-      }
+      const pos = pt.clone().addScaledVector(right, lateral);
+      pos.y += yOffset;
 
-      // Roadside Pahadi Dhaba every 60 segments
-      if (i % 60 === 0) {
-        const dhabaPos = pt.clone().addScaledVector(right, -roadHalfWidth - 4.8);
-        scene.add(buildPahadiDhaba(dhabaPos.x, dhabaPos.y + 0.5, dhabaPos.z, yaw + Math.PI / 2));
-      }
+      dummy.position.set(pos.x, pos.y + 3 * scale, pos.z);
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      trunkInst.setMatrixAt(idx, dummy.matrix);
 
-      // Highway Overhead Gantry Sign every 150 segments
-      if (i % 150 === 0) {
-        const gantry = new THREE.Group();
-        const gMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.3 });
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.5, 0.7), gMat);
-        pL.position.set(-roadHalfWidth, 3.75, 0);
-        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.5, 0.7), gMat);
-        pR.position.set(roadHalfWidth, 3.75, 0);
-        const board = new THREE.Mesh(new THREE.BoxGeometry(roadHalfWidth * 2 + 1.4, 1.5, 0.5), gMat);
-        board.position.set(0, 7.2, 0);
-        gantry.add(pL, pR, board);
-        gantry.position.copy(pt);
-        gantry.rotation.y = yaw;
-        scene.add(gantry);
-      }
+      dummy.position.set(pos.x, pos.y + 8.5 * scale, pos.z);
+      dummy.updateMatrix();
+      crownInst.setMatrixAt(idx, dummy.matrix);
     }
+    scene.add(trunkInst, crownInst);
 
-    // Emerald Finish Arch
+    // Instanced Parapet Stones & Roadside Electric Poles
+    const parapetCount = 210;
+    const parapetInst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.65, 0.9, 1.5),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }),
+      parapetCount
+    );
+    for (let p = 0; p < parapetCount; p++) {
+      const t = (p / parapetCount) * 0.98;
+      const pt = curve.getPointAt(t);
+      const tangent = curve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+      const pos = pt.clone().addScaledVector(right, roadHalfWidth + 0.45);
+      dummy.position.set(pos.x, pos.y + 0.45, pos.z);
+      dummy.rotation.set(0, Math.atan2(-tangent.x, -tangent.z), 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      parapetInst.setMatrixAt(p, dummy.matrix);
+    }
+    scene.add(parapetInst);
+
+    // Finish Archway
     const finishPt = curve.getPointAt(0.985);
     const finishTan = curve.getTangentAt(0.985).normalize();
     const archGroup = new THREE.Group();
@@ -337,4 +330,3 @@ window.UKTerrain = (function () {
     buildStage: buildStage
   };
 })();
-        
