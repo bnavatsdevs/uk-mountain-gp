@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>UTTARAKHAND GP · Mountain Apex Racing</title>
+  <title>UTTARAKHAND GP · Himalayan Apex Racing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/game.css?v=2" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 </head>
@@ -16,91 +16,121 @@
 
   <div id="rotate-overlay" class="rotate-overlay hidden">
     <div class="rotate-box">
-      <span class="badge-tag">LANDSCAPE MODE</span>
-      <h2>Rotate Phone to Race</h2>
-      <p>Turn your screen sideways for full cockpit view</p>
+      <span class="badge-tag">LANDSCAPE COCKPIT</span>
+      <h2>Rotate Phone Sideways</h2>
+      <p>Turn your phone horizontally to enter the Himalayan circuit</p>
     </div>
   </div>
 
+  <!-- MAIN LOBBY -->
   <section id="lobby-screen" class="lobby-screen">
     <div class="lobby-panel">
       <div class="lobby-header">
-        <span class="badge-tag">UTTARAKHAND HIMALAYAN CIRCUIT</span>
-        <h1>UK MOUNTAIN GP</h1>
-        <p>Select your machine and mountain stage</p>
+        <span class="badge-tag">HIMALAYAN APEX SERIES · V2</span>
+        <h1>UTTARAKHAND GP</h1>
+        <p>Choose your machine, mountain highway, or host a 2–10 player lobby</p>
       </div>
 
       <div class="selector-row">
         <div class="selector-group">
-          <label>VEHICLE CLASS</label>
+          <label>MACHINE</label>
           <div class="pill-switch" id="vehicle-select">
-            <button type="button" class="pill-btn active" data-vehicle="car">GT SPORTS CAR</button>
-            <button type="button" class="pill-btn" data-vehicle="bike">APEX SUPERBIKE</button>
+            <button type="button" class="pill-btn active" data-vehicle="car">GT SUPERCAR</button>
+            <button type="button" class="pill-btn" data-vehicle="bike">H2R SUPERBIKE</button>
           </div>
         </div>
 
         <div class="selector-group">
-          <label>GAME MODE</label>
+          <label>MODE</label>
           <div class="pill-switch" id="mode-select">
-            <button type="button" class="pill-btn active" data-mode="journey">JOURNEY MODE</button>
-            <button type="button" class="pill-btn" data-mode="multiplayer">MULTIPLAYER (2-10)</button>
+            <button type="button" class="pill-btn active" data-mode="journey">JOURNEY (SOLO)</button>
+            <button type="button" class="pill-btn" data-mode="multiplayer">MULTIPLAYER (2–10)</button>
           </div>
         </div>
       </div>
 
+      <!-- JOURNEY CHAPTERS -->
       <div id="journey-box" class="stage-grid">
         <button type="button" class="stage-card active" data-stage="0">
-          <span class="stage-num">CHAPTER 01</span>
+          <span class="stage-num">STAGE 01 · SUNLIT VALLEY</span>
           <h3>Dehradun → Mussoorie</h3>
-          <p>Daylight Ghat · Sharp Hairpins · 2 AI Rivals</p>
+          <p>Bright Himalayan Sky · Pine Hills · Roadside Dhabas</p>
         </button>
         <button type="button" class="stage-card" data-stage="1">
-          <span class="stage-num">CHAPTER 02</span>
-          <h3>Rishikesh River Night</h3>
-          <p>Midnight Asphalt · Headlight Run · 3 AI Rivals</p>
+          <span class="stage-num">STAGE 02 · EMERALD GORGE</span>
+          <h3>Rishikesh → Devprayag</h3>
+          <p>Turquoise River Valley · Fast Sweepers · 3 Rivals</p>
         </button>
         <button type="button" class="stage-card" data-stage="2">
-          <span class="stage-num">CHAPTER 03</span>
-          <h3>Dhanaulti Pine Ridge</h3>
-          <p>Golden Sunset · High Altitude · 4 AI Rivals</p>
+          <span class="stage-num">STAGE 03 · GOLDEN PEAKS</span>
+          <h3>Dhanaulti → Tehri Ridge</h3>
+          <p>Snow Peaks · Steep Climbs · 4 Pro Rivals</p>
         </button>
       </div>
 
+      <!-- MULTIPLAYER CREATE / JOIN -->
       <div id="multiplayer-box" class="mp-box hidden">
         <div class="mp-row">
-          <input type="text" id="player-name" maxlength="14" placeholder="Driver Name (e.g. NAMAH)" />
-          <input type="text" id="room-code" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;" />
+          <input type="text" id="player-name" maxlength="14" placeholder="Your Driver Name (e.g. NAMAH)" />
+          <input type="text" id="room-code-input" maxlength="6" placeholder="Room Code (to Join)" style="text-transform:uppercase;" />
         </div>
-        <p class="mp-hint">Cloudflare Edge Room Sync: Enter same 4-6 letter code with up to 10 friends (or leave blank to auto-generate)</p>
+        <div class="mp-actions">
+          <button id="create-room-btn" class="launch-btn" type="button">CREATE ROOM (HOST)</button>
+          <button id="join-room-btn" class="secondary-btn" type="button">JOIN WITH CODE</button>
+        </div>
       </div>
 
-      <div class="lobby-footer">
-        <button id="start-race-btn" class="launch-btn" type="button">IGNITE ENGINE &amp; RACE</button>
+      <div id="solo-footer" class="lobby-footer">
+        <button id="start-solo-btn" class="launch-btn" type="button">START JOURNEY RACE</button>
       </div>
     </div>
   </section>
 
+  <!-- MULTIPLAYER WAITING ROOM LOBBY (HOST CONTROLS START) -->
+  <section id="waiting-room" class="lobby-screen hidden">
+    <div class="lobby-panel waiting-panel">
+      <div class="waiting-top">
+        <div>
+          <span class="badge-tag" id="room-role-badge">HOST LOBBY</span>
+          <h2>ROOM CODE: <span id="display-room-code" class="code-highlight">----</span></h2>
+          <p id="waiting-status-text">Share this code with 2 to 10 friends. Race starts only when Host presses Start.</p>
+        </div>
+        <button id="copy-room-btn" class="secondary-btn" type="button">COPY CODE</button>
+      </div>
+
+      <div class="roster-box">
+        <div class="roster-head">
+          <span>DRIVERS IN LOBBY (<b id="player-count">1</b> / 10)</span>
+          <span>STAGE: MUSSOORIE VALLEY</span>
+        </div>
+        <ul id="player-roster" class="player-roster"></ul>
+      </div>
+
+      <div class="waiting-footer">
+        <button id="leave-room-btn" class="hud-mini-btn danger" type="button">LEAVE LOBBY</button>
+        <button id="host-start-btn" class="launch-btn" type="button">START RACE FOR ALL</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLEAN GLASS HUD -->
   <div id="hud-layer" class="hud-layer hidden">
     <div class="hud-top">
-      <div class="hud-stat">
-        <span class="hud-label">POS</span>
-        <strong id="hud-pos">1 / 3</strong>
+      <div class="hud-left-cluster">
+        <div class="hud-pill">
+          <span class="hud-label">POS</span>
+          <strong id="hud-pos">1/3</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">TRACK</span>
+          <strong id="hud-progress">0%</strong>
+        </div>
+        <canvas id="minimap-canvas" width="90" height="90" class="minimap-box"></canvas>
       </div>
-      <div class="hud-stat">
-        <span class="hud-label">STAGE</span>
-        <strong id="hud-stage">MUSSOORIE GHAT</strong>
-      </div>
-      <div class="hud-stat">
-        <span class="hud-label">PROGRESS</span>
-        <strong id="hud-progress">0%</strong>
-      </div>
-      <div class="hud-stat">
-        <span class="hud-label">TIME</span>
-        <strong id="hud-time">00:00.0</strong>
-      </div>
+
       <div class="hud-actions">
-        <button id="cam-toggle-btn" class="hud-mini-btn" type="button">CAM</button>
-        <button id="sound-toggle-btn" class="hud-mini-btn" type="button">SFX ON</button>
+        <button id="cam-toggle-btn" class="hud-mini-btn" type="button">VIEW</button>
+        <button id="sound-toggle-btn" class="hud-mini-btn" type="button">SFX</button>
         <button id="exit-race-btn" class="hud-mini-btn danger" type="button">EXIT</button>
       </div>
     </div>
@@ -109,44 +139,42 @@
 
     <div class="hud-bottom">
       <div class="touch-steer-pad">
-        <button id="btn-left" class="ctrl-btn steer-btn" type="button" aria-label="Steer Left">◀</button>
-        <button id="btn-right" class="ctrl-btn steer-btn" type="button" aria-label="Steer Right">▶</button>
+        <button id="btn-left" class="ctrl-btn steer-btn" type="button" aria-label="Left">◀</button>
+        <button id="btn-right" class="ctrl-btn steer-btn" type="button" aria-label="Right">▶</button>
       </div>
 
       <div class="telemetry-cluster">
-        <div class="nitro-wrap">
-          <span class="hud-label">NITRO</span>
-          <div class="nitro-bar"><div id="nitro-fill" class="nitro-fill"></div></div>
-        </div>
+        <div class="nitro-bar"><div id="nitro-fill" class="nitro-fill"></div></div>
         <div class="speed-readout">
           <span id="hud-speed">0</span>
-          <small>KM/H · GEAR <b id="hud-gear">N</b></small>
+          <small>KM/H · G<b id="hud-gear">N</b></small>
         </div>
       </div>
 
       <div class="touch-pedal-pad">
         <button id="btn-nitro" class="ctrl-btn nitro-btn" type="button">N2O</button>
-        <button id="btn-brake" class="ctrl-btn brake-btn" type="button">BRAKE</button>
+        <button id="btn-brake" class="ctrl-btn brake-btn" type="button">BRK</button>
         <button id="btn-gas" class="ctrl-btn gas-btn" type="button">GAS</button>
       </div>
     </div>
   </div>
 
+  <!-- FINISH SCREEN -->
   <div id="finish-modal" class="finish-modal hidden">
     <div class="finish-card">
-      <span class="badge-tag">STAGE COMPLETE</span>
+      <span class="badge-tag">CIRCUIT COMPLETE</span>
       <h2 id="finish-title">P1 · MOUNTAIN KING</h2>
-      <p id="finish-stats">Finish Time: 01:14.2 · Top Speed: 248 KM/H</p>
+      <p id="finish-stats">Top Speed: 262 KM/H · Stage Cleared</p>
       <div class="finish-btns">
-        <button id="retry-btn" class="hud-mini-btn" type="button">RACE AGAIN</button>
-        <button id="next-stage-btn" class="launch-btn" type="button">NEXT CHAPTER</button>
+        <button id="retry-btn" class="secondary-btn" type="button">RACE AGAIN</button>
+        <button id="next-stage-btn" class="launch-btn" type="button">NEXT STAGE</button>
       </div>
     </div>
   </div>
 
-  <script src="js/terrain.js"></script>
-  <script src="js/vehicle.js"></script>
-  <script src="js/multiplayer.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/terrain.js?v=2"></script>
+  <script src="js/vehicle.js?v=2"></script>
+  <script src="js/multiplayer.js?v=2"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>
