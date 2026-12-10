@@ -3,20 +3,19 @@
   const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 1400);
+  const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 3200);
 
   let selectedVehicle = 'car';
   let selectedMode = 'journey';
   let selectedStage = 0;
-  let camMode = 0;
+  let camMode = 0; // 0: Chase, 1: Wide Drone, 2: Bonnet/Hood, 3: Bumper
+  const CAM_LABELS = ['CHASE', 'WIDE', 'BONNET', 'BUMPER'];
   let sfxEnabled = true;
 
   const engineAudio = window.UKVehicle.createEngineSound();
 
-  // Lobby Selectors
   document.querySelectorAll('#vehicle-select .pill-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.querySelectorAll('#vehicle-select .pill-btn').forEach(function (b) { b.classList.remove('active'); });
@@ -44,12 +43,11 @@
     });
   });
 
-  // Multiplayer Waiting Room Flow
   function openWaitingRoom(isHost) {
     const nameInput = document.getElementById('player-name').value;
     const codeInput = document.getElementById('room-code-input').value;
     if (!isHost && !codeInput.trim()) {
-      alert('Enter the 4-letter Room Code shared by your Host!');
+      alert('Enter the Room Code shared by your Host!');
       return;
     }
 
@@ -63,11 +61,11 @@
     if (isHost) {
       roleBadge.textContent = 'HOST LOBBY';
       hostStartBtn.classList.remove('hidden');
-      statusText.textContent = 'Waiting for friends (2–10 players). Press START RACE whenever you are ready!';
+      statusText.textContent = 'Share code with 2–10 friends. Race starts only when you press START RACE FOR ALL.';
     } else {
       roleBadge.textContent = 'DRIVER LOBBY';
       hostStartBtn.classList.add('hidden');
-      statusText.textContent = 'Connected! Waiting for Host to start the race...';
+      statusText.textContent = 'In lobby! Waiting for Host to start the race...';
     }
 
     const info = window.UKMultiplayer.enterLobby({
@@ -100,13 +98,8 @@
     document.getElementById('display-room-code').textContent = info.roomId;
   }
 
-  document.getElementById('create-room-btn').addEventListener('click', function () {
-    openWaitingRoom(true);
-  });
-
-  document.getElementById('join-room-btn').addEventListener('click', function () {
-    openWaitingRoom(false);
-  });
+  document.getElementById('create-room-btn').addEventListener('click', function () { openWaitingRoom(true); });
+  document.getElementById('join-room-btn').addEventListener('click', function () { openWaitingRoom(false); });
 
   document.getElementById('copy-room-btn').addEventListener('click', function (e) {
     const code = document.getElementById('display-room-code').textContent;
@@ -125,7 +118,6 @@
     document.getElementById('lobby-screen').classList.remove('hidden');
   });
 
-  // Controls
   const input = { left: false, right: false, gas: false, brake: false, nitro: false };
 
   function bindTouchButton(id, key) {
@@ -133,6 +125,7 @@
     if (!el) return;
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      engineAudio.init();
       input[key] = true;
       el.classList.add('pressed');
     });
@@ -152,6 +145,7 @@
   bindTouchButton('btn-nitro', 'nitro');
 
   window.addEventListener('keydown', function (e) {
+    engineAudio.init();
     if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
     if (e.key === 'ArrowUp' || e.key === 'w') input.gas = true;
@@ -271,15 +265,16 @@
 
   document.getElementById('exit-race-btn').addEventListener('click', function () {
     racing = false;
-    engineAudio.update(0, false, false);
+    engineAudio.update(0, false, false, false);
     window.UKMultiplayer.leaveLobby();
     document.getElementById('hud-layer').classList.add('hidden');
     document.getElementById('finish-modal').classList.add('hidden');
     document.getElementById('lobby-screen').classList.remove('hidden');
   });
 
-  document.getElementById('cam-toggle-btn').addEventListener('click', function () {
-    camMode = (camMode + 1) % 2;
+  document.getElementById('cam-toggle-btn').addEventListener('click', function (e) {
+    camMode = (camMode + 1) % 4;
+    e.target.textContent = CAM_LABELS[camMode];
   });
 
   document.getElementById('sound-toggle-btn').addEventListener('click', function (e) {
@@ -288,13 +283,12 @@
     e.target.textContent = sfxEnabled ? 'SFX' : 'MUTE';
   });
 
-  // Minimap Radar Renderer
   const miniCanvas = document.getElementById('minimap-canvas');
   const mCtx = miniCanvas ? miniCanvas.getContext('2d') : null;
   function drawMinimap() {
     if (!mCtx || !trackData) return;
     mCtx.clearRect(0, 0, 90, 90);
-    mCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+    mCtx.strokeStyle = 'rgba(255,255,255,0.32)';
     mCtx.lineWidth = 3;
     mCtx.beginPath();
     for (let i = 0; i <= 30; i++) {
@@ -306,7 +300,6 @@
     }
     mCtx.stroke();
 
-    // Player cyan dot
     const pp = trackData.curve.getPointAt(Math.min(0.99, playerState.t));
     mCtx.fillStyle = '#00e5ff';
     mCtx.beginPath();
@@ -329,10 +322,9 @@
         if (usingNitro) playerState.nitro = Math.max(0, playerState.nitro - 26 * dt);
         else playerState.nitro = Math.min(100, playerState.nitro + 10 * dt);
 
-        // Toggle Nitro Exhaust Flames
         if (playerMesh.userData && playerMesh.userData.flames) {
           playerMesh.userData.flames.forEach(function (f) {
-            f.material.opacity = usingNitro ? 0.9 : 0.0;
+            f.material.opacity = usingNitro ? 0.92 : 0.0;
             f.scale.y = usingNitro ? 0.85 + Math.random() * 0.45 : 0.1;
           });
         }
@@ -345,7 +337,6 @@
         playerState.speed = Math.max(0, Math.min(targetTop, playerState.speed));
         if (playerState.speed > topSpeed) topSpeed = playerState.speed;
 
-        // Spin wheels
         if (playerMesh.userData && playerMesh.userData.wheels) {
           playerMesh.userData.wheels.forEach(function (w) {
             w.rotation.x -= playerState.speed * 0.08 * dt;
@@ -394,7 +385,7 @@
         document.getElementById('hud-progress').textContent = Math.min(100, Math.round((playerState.t / 0.985) * 100)) + '%';
 
         drawMinimap();
-        engineAudio.update(playerState.speed, isBike, usingNitro);
+        engineAudio.update(playerState.speed, isBike, usingNitro, true);
 
         if (selectedMode === 'multiplayer') {
           window.UKMultiplayer.broadcastPos({
@@ -406,7 +397,7 @@
 
         if (playerState.t >= 0.985) {
           raceFinished = true;
-          engineAudio.update(0, isBike, false);
+          engineAudio.update(0, isBike, false, false);
           document.getElementById('finish-title').textContent =
             rank === 1 ? 'P1 · HIMALAYAN KING' : 'P' + rank + ' · CIRCUIT FINISHED';
           document.getElementById('finish-stats').textContent =
@@ -415,22 +406,35 @@
         }
       }
 
+      // 4 Distinct Camera Angles (Chase, Wide Drone, Bonnet, Bumper)
       const pt = trackData.curve.getPointAt(Math.min(0.995, playerState.t));
       const tangent = trackData.curve.getTangentAt(Math.min(0.995, playerState.t)).normalize();
       const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
       const carPos = pt.clone().addScaledVector(right, playerState.lane);
 
+      playerMesh.visible = camMode !== 3;
+
       if (camMode === 0) {
-        const speedPullback = (playerState.speed / 260) * 1.6;
-        const desiredCam = carPos
-          .clone()
-          .addScaledVector(tangent, -(6.6 + speedPullback))
-          .add(new THREE.Vector3(0, 2.75, 0));
-        camera.position.lerp(desiredCam, 0.16);
-        camera.lookAt(carPos.clone().addScaledVector(tangent, 15).add(new THREE.Vector3(0, 1.2, 0)));
+        // Standard Close Chase
+        const pullback = 6.4 + (playerState.speed / 260) * 1.5;
+        const desiredCam = carPos.clone().addScaledVector(tangent, -pullback).add(new THREE.Vector3(0, 2.6, 0));
+        camera.position.lerp(desiredCam, 0.18);
+        camera.lookAt(carPos.clone().addScaledVector(tangent, 16).add(new THREE.Vector3(0, 1.1, 0)));
+      } else if (camMode === 1) {
+        // High Wide Action Drone View
+        const desiredCam = carPos.clone().addScaledVector(tangent, -11.5).add(new THREE.Vector3(0, 5.4, 0));
+        camera.position.lerp(desiredCam, 0.15);
+        camera.lookAt(carPos.clone().addScaledVector(tangent, 18).add(new THREE.Vector3(0, 0.8, 0)));
+      } else if (camMode === 2) {
+        // Bonnet / Hood View (shows front hood + road)
+        const hoodCam = carPos.clone().addScaledVector(tangent, -0.2).add(new THREE.Vector3(0, 1.55, 0));
+        camera.position.copy(hoodCam);
+        camera.lookAt(carPos.clone().addScaledVector(tangent, 28).add(new THREE.Vector3(0, 1.3, 0)));
       } else {
-        camera.position.copy(carPos.clone().addScaledVector(tangent, 0.4).add(new THREE.Vector3(0, 1.45, 0)));
-        camera.lookAt(carPos.clone().addScaledVector(tangent, 26).add(new THREE.Vector3(0, 1.2, 0)));
+        // Low Road-Level Bumper View
+        const bumperCam = carPos.clone().addScaledVector(tangent, 1.8).add(new THREE.Vector3(0, 0.95, 0));
+        camera.position.copy(bumperCam);
+        camera.lookAt(carPos.clone().addScaledVector(tangent, 32).add(new THREE.Vector3(0, 0.95, 0)));
       }
     }
 
@@ -454,4 +458,3 @@
   checkOrientation();
   requestAnimationFrame(animate);
 })();
-      
