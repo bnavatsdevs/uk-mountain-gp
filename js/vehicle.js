@@ -3,8 +3,8 @@ window.UKVehicle = (function () {
     const group = new THREE.Group();
     const paintMat = new THREE.MeshStandardMaterial({
       color: primaryColor || 0x00e5ff,
-      metalness: 0.82,
-      roughness: 0.16
+      metalness: 0.78,
+      roughness: 0.18
     });
     const carbonMat = new THREE.MeshStandardMaterial({
       color: 0x0f172a,
@@ -13,11 +13,10 @@ window.UKVehicle = (function () {
     });
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x020617,
-      metalness: 0.95,
+      metalness: 0.92,
       roughness: 0.08
     });
 
-    // Sculpted lower body & sloped nose
     const mainBody = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.48, 4.55), paintMat);
     mainBody.position.y = 0.54;
 
@@ -42,23 +41,21 @@ window.UKVehicle = (function () {
     const strutR = strutL.clone();
     strutR.position.x = 0.62;
 
-    // LED Taillight Strip & Dual Nitro Flames
     const tailStrip = new THREE.Mesh(
-      new THREE.BoxGeometry(1.94, 0.11, 0.08),
+      new THREE.BoxGeometry(1.94, 0.12, 0.08),
       new THREE.MeshBasicMaterial({ color: 0xff1e42 })
     );
     tailStrip.position.set(0, 0.72, 2.29);
 
     const flameMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.0 });
-    const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1, 10), flameMat);
+    const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.25, 10), flameMat);
     flameL.rotation.x = Math.PI / 2;
-    flameL.position.set(-0.52, 0.42, 2.75);
+    flameL.position.set(-0.52, 0.42, 2.85);
     const flameR = flameL.clone();
     flameR.position.x = 0.52;
 
     group.add(mainBody, hood, canopy, roofCap, rearDiffuser, gtWing, strutL, strutR, tailStrip, flameL, flameR);
 
-    // Wheels with bright alloy rims
     const tireGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.32, 20);
     tireGeo.rotateZ(Math.PI / 2);
     const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.34, 14);
@@ -89,8 +86,8 @@ window.UKVehicle = (function () {
     const group = new THREE.Group();
     const fairingMat = new THREE.MeshStandardMaterial({
       color: primaryColor || 0x10b981,
-      metalness: 0.82,
-      roughness: 0.16
+      metalness: 0.8,
+      roughness: 0.18
     });
     const suitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
 
@@ -109,9 +106,9 @@ window.UKVehicle = (function () {
     helmet.position.set(0, 1.54, -0.2);
 
     const flameMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.0 });
-    const exhaustFlame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.0, 10), flameMat);
+    const exhaustFlame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.15, 10), flameMat);
     exhaustFlame.rotation.x = Math.PI / 2;
-    exhaustFlame.position.set(0.24, 0.56, 1.38);
+    exhaustFlame.position.set(0.24, 0.56, 1.45);
 
     group.add(chassis, aeroNose, riderTorso, helmet, exhaustFlame);
 
@@ -163,54 +160,84 @@ window.UKVehicle = (function () {
     return holder;
   }
 
+  // Android Chrome & iOS Unlocked Multi-Harmonic Exhaust Sound
   function createEngineSound() {
     let ctx = null;
-    let osc1 = null;
-    let osc2 = null;
-    let gainNode = null;
+    let oscBass = null;
+    let oscGrowl = null;
+    let oscTurbo = null;
+    let filterNode = null;
+    let masterGain = null;
     let enabled = true;
 
-    function init() {
-      if (ctx) return;
+    function unlockAndInit() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      ctx = new AudioCtx();
-      osc1 = ctx.createOscillator();
-      osc2 = ctx.createOscillator();
-      gainNode = ctx.createGain();
+      if (!ctx) {
+        ctx = new AudioCtx();
+        oscBass = ctx.createOscillator();
+        oscGrowl = ctx.createOscillator();
+        oscTurbo = ctx.createOscillator();
+        filterNode = ctx.createBiquadFilter();
+        masterGain = ctx.createGain();
 
-      osc1.type = 'sawtooth';
-      osc2.type = 'triangle';
-      osc1.frequency.value = 55;
-      osc2.frequency.value = 110;
-      gainNode.gain.value = 0.0;
+        oscBass.type = 'sawtooth';
+        oscGrowl.type = 'square';
+        oscTurbo.type = 'sine';
 
-      osc1.connect(gainNode);
-      osc2.connect(gainNode);
-      gainNode.connect(ctx.destination);
-      osc1.start();
-      osc2.start();
+        filterNode.type = 'lowpass';
+        filterNode.frequency.value = 340;
+        filterNode.Q.value = 3.5;
+
+        masterGain.gain.value = 0.001;
+
+        oscBass.connect(filterNode);
+        oscGrowl.connect(filterNode);
+        oscTurbo.connect(masterGain);
+        filterNode.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        oscBass.start();
+        oscGrowl.start();
+        oscTurbo.start();
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
     }
 
-    function update(speedKmh, isBike, nitroActive) {
-      if (!ctx || !enabled) {
-        if (gainNode && ctx) gainNode.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    // Unlock audio on ANY first touch anywhere on screen
+    window.addEventListener('pointerdown', unlockAndInit, { once: false });
+
+    function update(speedKmh, isBike, nitroActive, activeRace) {
+      if (!ctx || !enabled || !activeRace) {
+        if (masterGain && ctx) masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
         return;
       }
       if (ctx.state === 'suspended') ctx.resume();
-      const baseFreq = isBike ? 76 : 50;
-      const pitch = baseFreq + (speedKmh % 54) * (isBike ? 2.5 : 1.8) + (nitroActive ? 38 : 0);
-      osc1.frequency.setTargetAtTime(pitch, ctx.currentTime, 0.05);
-      osc2.frequency.setTargetAtTime(pitch * 2.0, ctx.currentTime, 0.05);
-      gainNode.gain.setTargetAtTime(speedKmh > 2 ? 0.055 : 0.015, ctx.currentTime, 0.08);
+
+      const gearRpm = (speedKmh % 48) / 48;
+      const baseFreq = isBike ? 72 : 44;
+      const rpmFreq = baseFreq + gearRpm * (isBike ? 115 : 82) + (speedKmh * 0.25);
+
+      oscBass.frequency.setTargetAtTime(rpmFreq, ctx.currentTime, 0.04);
+      oscGrowl.frequency.setTargetAtTime(rpmFreq * 0.5, ctx.currentTime, 0.04);
+      oscTurbo.frequency.setTargetAtTime(nitroActive ? 920 + gearRpm * 400 : 120, ctx.currentTime, 0.06);
+
+      filterNode.frequency.setTargetAtTime(260 + gearRpm * 680 + (nitroActive ? 450 : 0), ctx.currentTime, 0.05);
+      const targetVol = speedKmh > 2 ? 0.22 : 0.06;
+      masterGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.06);
     }
 
     function setEnabled(flag) {
       enabled = flag;
-      if (!flag && gainNode && ctx) gainNode.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      unlockAndInit();
+      if (!flag && masterGain && ctx) {
+        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
+      }
     }
 
-    return { init: init, update: update, setEnabled: setEnabled };
+    return { init: unlockAndInit, update: update, setEnabled: setEnabled };
   }
 
   return {
