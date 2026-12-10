@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UTTARAKHAND GP · Mountain Apex Racing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/game.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="rotate-overlay" class="rotate-overlay hidden">
+    <div class="rotate-box">
+      <span class="badge-tag">LANDSCAPE MODE</span>
+      <h2>Rotate Phone to Race</h2>
+      <p>Turn your screen sideways for full cockpit view</p>
+    </div>
+  </div>
+
+  <section id="lobby-screen" class="lobby-screen">
+    <div class="lobby-panel">
+      <div class="lobby-header">
+        <span class="badge-tag">UTTARAKHAND HIMALAYAN CIRCUIT</span>
+        <h1>UK MOUNTAIN GP</h1>
+        <p>Select your machine and mountain stage</p>
+      </div>
+
+      <div class="selector-row">
+        <div class="selector-group">
+          <label>VEHICLE CLASS</label>
+          <div class="pill-switch" id="vehicle-select">
+            <button type="button" class="pill-btn active" data-vehicle="car">GT SPORTS CAR</button>
+            <button type="button" class="pill-btn" data-vehicle="bike">APEX SUPERBIKE</button>
+          </div>
+        </div>
+
+        <div class="selector-group">
+          <label>GAME MODE</label>
+          <div class="pill-switch" id="mode-select">
+            <button type="button" class="pill-btn active" data-mode="journey">JOURNEY MODE</button>
+            <button type="button" class="pill-btn" data-mode="multiplayer">MULTIPLAYER (2-10)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="journey-box" class="stage-grid">
+        <button type="button" class="stage-card active" data-stage="0">
+          <span class="stage-num">CHAPTER 01</span>
+          <h3>Dehradun → Mussoorie</h3>
+          <p>Daylight Ghat · Sharp Hairpins · 2 AI Rivals</p>
+        </button>
+        <button type="button" class="stage-card" data-stage="1">
+          <span class="stage-num">CHAPTER 02</span>
+          <h3>Rishikesh River Night</h3>
+          <p>Midnight Asphalt · Headlight Run · 3 AI Rivals</p>
+        </button>
+        <button type="button" class="stage-card" data-stage="2">
+          <span class="stage-num">CHAPTER 03</span>
+          <h3>Dhanaulti Pine Ridge</h3>
+          <p>Golden Sunset · High Altitude · 4 AI Rivals</p>
+        </button>
+      </div>
+
+      <div id="multiplayer-box" class="mp-box hidden">
+        <div class="mp-row">
+          <input type="text" id="player-name" maxlength="14" placeholder="Driver Name (e.g. NAMAH)" />
+          <input type="text" id="room-code" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;" />
+        </div>
+        <p class="mp-hint">Cloudflare Edge Room Sync: Enter same 4-6 letter code with up to 10 friends (or leave blank to auto-generate)</p>
+      </div>
+
+      <div class="lobby-footer">
+        <button id="start-race-btn" class="launch-btn" type="button">IGNITE ENGINE &amp; RACE</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="hud-layer" class="hud-layer hidden">
+    <div class="hud-top">
+      <div class="hud-stat">
+        <span class="hud-label">POS</span>
+        <strong id="hud-pos">1 / 3</strong>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">STAGE</span>
+        <strong id="hud-stage">MUSSOORIE GHAT</strong>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">PROGRESS</span>
+        <strong id="hud-progress">0%</strong>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">TIME</span>
+        <strong id="hud-time">00:00.0</strong>
+      </div>
+      <div class="hud-actions">
+        <button id="cam-toggle-btn" class="hud-mini-btn" type="button">CAM</button>
+        <button id="sound-toggle-btn" class="hud-mini-btn" type="button">SFX ON</button>
+        <button id="exit-race-btn" class="hud-mini-btn danger" type="button">EXIT</button>
+      </div>
+    </div>
+
+    <div id="countdown-banner" class="countdown-banner hidden">3</div>
+
+    <div class="hud-bottom">
+      <div class="touch-steer-pad">
+        <button id="btn-left" class="ctrl-btn steer-btn" type="button" aria-label="Steer Left">◀</button>
+        <button id="btn-right" class="ctrl-btn steer-btn" type="button" aria-label="Steer Right">▶</button>
+      </div>
+
+      <div class="telemetry-cluster">
+        <div class="nitro-wrap">
+          <span class="hud-label">NITRO</span>
+          <div class="nitro-bar"><div id="nitro-fill" class="nitro-fill"></div></div>
+        </div>
+        <div class="speed-readout">
+          <span id="hud-speed">0</span>
+          <small>KM/H · GEAR <b id="hud-gear">N</b></small>
+        </div>
+      </div>
+
+      <div class="touch-pedal-pad">
+        <button id="btn-nitro" class="ctrl-btn nitro-btn" type="button">N2O</button>
+        <button id="btn-brake" class="ctrl-btn brake-btn" type="button">BRAKE</button>
+        <button id="btn-gas" class="ctrl-btn gas-btn" type="button">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="finish-modal" class="finish-modal hidden">
+    <div class="finish-card">
+      <span class="badge-tag">STAGE COMPLETE</span>
+      <h2 id="finish-title">P1 · MOUNTAIN KING</h2>
+      <p id="finish-stats">Finish Time: 01:14.2 · Top Speed: 248 KM/H</p>
+      <div class="finish-btns">
+        <button id="retry-btn" class="hud-mini-btn" type="button">RACE AGAIN</button>
+        <button id="next-stage-btn" class="launch-btn" type="button">NEXT CHAPTER</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/terrain.js"></script>
+  <script src="js/vehicle.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
