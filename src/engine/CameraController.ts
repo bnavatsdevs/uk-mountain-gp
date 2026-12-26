@@ -8,7 +8,6 @@ export class CameraController {
   mode: CameraMode = "CHASE";
   private readonly lookTarget = new THREE.Vector3();
   private readonly desiredPosition = new THREE.Vector3();
-  private readonly offset = new THREE.Vector3();
   private readonly baseFov = 66;
 
   constructor(camera: THREE.PerspectiveCamera) { this.camera = camera; }
