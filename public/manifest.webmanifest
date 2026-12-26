@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "UTTARAKHAND GP",
+  "short_name": "UTTARAKHAND GP",
+  "description": "Himalayan mountain racing across Uttarakhand, India.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#071116",
+  "theme_color": "#071116",
+  "categories": ["games", "sports"]
+}

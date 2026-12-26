@@ -1,0 +1,8 @@
+{
+  "appId": "com.bnavat.ukmountaingp",
+  "appName": "UTTARAKHAND GP",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}
