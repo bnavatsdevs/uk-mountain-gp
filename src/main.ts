@@ -2,6 +2,8 @@ import * as THREE from "three";
 import "./../styles.css";
 import { GAME_CONFIG } from "./app/GameConfig";
 import { QualityManager } from "./app/QualityManager";
+import { RoomManager } from "./multiplayer/RoomManager";
+import { Lobby } from "./ui/Lobby";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas");
 const bootPanel = document.querySelector<HTMLElement>("#boot-panel");
@@ -14,6 +16,10 @@ if (!canvas || !bootPanel || !bootStatus || !qualityReadout) {
 
 const gameCanvas = canvas;
 const quality = new QualityManager();
+const multiplayerRooms = new RoomManager();
+const lobby = new Lobby(multiplayerRooms);
+const inviteRoom = new URLSearchParams(window.location.search).get("room");
+if (inviteRoom && /^[A-Z0-9]{4}$/i.test(inviteRoom)) multiplayerRooms.joinRoom(inviteRoom);
 let renderer: THREE.WebGLRenderer;
 
 try {
@@ -175,5 +181,7 @@ window.setTimeout(() => bootPanel.classList.add("ready"), 900);
 
 window.addEventListener("beforeunload", () => {
   resizeObserver?.disconnect();
+  lobby.dispose();
+  multiplayerRooms.dispose();
   renderer.dispose();
 });
