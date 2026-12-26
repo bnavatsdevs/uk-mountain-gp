@@ -8,6 +8,7 @@ import { HUD } from "./ui/HUD";
 import { Minimap } from "./ui/Minimap";
 import { TouchControls, type TouchInput } from "./ui/TouchControls";
 import { CameraSelector, type CameraView } from "./ui/CameraSelector";
+import { EngineAudio } from "./audio/EngineAudio";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas");
 const bootPanel = document.querySelector<HTMLElement>("#boot-panel");
@@ -17,13 +18,14 @@ if (!canvas || !bootPanel || !bootStatus || !qualityReadout) throw new Error("UT
 
 const gameCanvas = canvas;
 const quality = new QualityManager();
+const engineAudio = new EngineAudio();
 const multiplayerRooms = new RoomManager();
 const lobby = new Lobby(multiplayerRooms);
 const mainMenu=document.createElement('section');mainMenu.className='ugp-start-menu';
 mainMenu.innerHTML='<div class="start-panel"><small>HIMALAYAN MOTORSPORTS · INDIA</small><h1>UTTARAKHAND <em>GP</em></h1><p>CHASE THE RIDGELINE</p><div class="stage-options"><button class="active" data-stage="0">01 · DEHRADUN—MUSSOORIE</button><button data-stage="1">02 · RISHIKESH—DEVPRAYAG</button><button data-stage="2">03 · DHANAULTI—TEHRI</button></div><div class="start-actions"><button data-solo>PLAY SOLO</button><button data-multi>MULTIPLAYER · 2–10</button><button data-vehicle>VEHICLE: CAR</button></div></div>';
 document.body.append(mainMenu);
 const menuCss=document.createElement('style');menuCss.textContent='.ugp-start-menu{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(6,20,26,.22),rgba(3,12,18,.55));font-family:Inter,system-ui,sans-serif}.start-panel{width:min(620px,94vw);padding:clamp(18px,4vw,32px);border:1px solid #00e5ff55;border-radius:18px;background:rgba(5,17,23,.88);backdrop-filter:blur(18px);box-shadow:0 24px 80px #0009}.start-panel small{color:#10b981;font-size:9px;font-weight:800;letter-spacing:.25em}.start-panel h1{margin:12px 0 0;font:900 clamp(38px,8vw,68px)/.9 "Barlow Condensed",sans-serif;color:#f4fbfc}.start-panel em{color:#00e5ff;font-style:normal}.start-panel p{color:#a8c1c8;font-size:10px;letter-spacing:.25em}.stage-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px}.stage-options button,.start-actions button{padding:12px 9px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff0b;color:#eaf8fa;font-size:10px;font-weight:800}.stage-options button.active{border-color:#00e5ff;background:#00e5ff18}.start-actions{display:flex;gap:8px;margin-top:12px}.start-actions button{flex:1;border-color:#00e5ff66}.start-actions [data-solo]{background:linear-gradient(110deg,#00e5ff,#10b981);color:#031418;border:0}@media(max-width:620px){.stage-options{grid-template-columns:1fr}.stage-options button{text-align:left}.start-actions{flex-direction:column}}';document.head.append(menuCss);
-let selectedStage=0,vehicleMode=0;mainMenu.querySelectorAll('[data-stage]').forEach((button)=>button.addEventListener('click',()=>{selectedStage=Number((button as HTMLButtonElement).dataset.stage);mainMenu.querySelectorAll('[data-stage]').forEach((item)=>item.classList.toggle('active',item===button));}));
+let selectedStage=0,vehicleMode=0;mainMenu.querySelectorAll('[data-stage]').forEach((button)=>button.addEventListener('click',()=>{selectedStage=Number((button as HTMLButtonElement).dataset.stage);scene.background.setHex([0x8fc7df,0x9dd7dc,0xb5d9e8][selectedStage]);mainMenu.querySelectorAll('[data-stage]').forEach((item)=>item.classList.toggle('active',item===button));}));
 mainMenu.querySelector('[data-solo]')!.addEventListener('click',()=>mainMenu.remove());
 mainMenu.querySelector('[data-multi]')!.addEventListener('click',()=>lobby.open());
 mainMenu.querySelector('[data-vehicle]')!.addEventListener('click',(event)=>{vehicleMode=1-vehicleMode;const button=event.currentTarget as HTMLButtonElement;button.textContent=vehicleMode?'VEHICLE: BIKE':'VEHICLE: CAR';vehicle.scale.setScalar(vehicleMode ? 0.78 : 1);});
@@ -177,7 +179,7 @@ function animate():void {
   camera.position.lerp(target.position,Math.min(1,delta*4));
   camera.lookAt(target.look);
   minimap.update({x:vehicle.position.x,z:-distance});
-  const rpm=900+speed*34+(nitroActive?900:0);
+  const rpm=900+speed*34+(nitroActive?900:0);\n  engineAudio.update({speed,rpm,gear:Math.max(1,Math.min(6,Math.floor(speed/32)+1)),steering:touchInput.steer,throttle,brake,nitro:nitroActive?1:0,driftAngle:Math.abs(touchInput.steer)*Math.min(speed/120,0.7),leanAngle:0});
   hud.update({speedKph:speed,gear:Math.max(1,Math.min(6,Math.floor(speed/32)+1)),rpm,lap:Math.min(3,lap),totalLaps:3,lapTimeMs:(raceElapsed*1000)%90000,bestLapMs:null,nitro:nitroCharge,position:1,totalRacers:1,stage:"UTTARAKHAND"});
   renderer.render(scene,camera);
   if(!firstFrame){firstFrame=true;bootPanel.classList.add("ready");}
@@ -218,5 +220,5 @@ window.addEventListener("beforeunload",()=>{
   cameraSelector.dispose();
   window.removeEventListener("keydown",onKeyDown);
   window.removeEventListener("keyup",onKeyUp);
-  renderer.dispose();
+  engineAudio.dispose();\n  renderer.dispose();
 });

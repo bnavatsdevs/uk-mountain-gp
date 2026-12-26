@@ -15,7 +15,7 @@ export class PostProcessing {
   this.unsubscribe=quality.subscribe(s=>this.applyQuality(s));
  }
  private applyQuality(s:QualitySnapshot):void{
-  this.enabled=s.tier!=="PERFORMANCE";this.heatHaze.enabled=s.tier==="HIGH";this.godRays.enabled=s.tier==="HIGH";this.motionBlur.enabled=s.tier!=="PERFORMANCE";
+  this.enabled=s.tier==="HIGH" && s.profile.postProcessing;this.heatHaze.enabled=s.tier==="HIGH";this.godRays.enabled=s.tier==="HIGH";this.motionBlur.enabled=s.tier==="HIGH";
   this.composer.setPixelRatio(Math.min(window.devicePixelRatio||1,s.profile.pixelRatio));
  }
  render(scene:THREE.Scene,camera:THREE.Camera,time:number,speed=0):void{
