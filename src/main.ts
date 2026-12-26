@@ -1,0 +1,178 @@
+import * as THREE from "three";
+import "./../styles.css";
+import { GAME_CONFIG } from "./app/GameConfig";
+import { QualityManager } from "./app/QualityManager";
+
+const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas");
+const bootPanel = document.querySelector<HTMLElement>("#boot-panel");
+const bootStatus = document.querySelector<HTMLElement>("#boot-status");
+const qualityReadout = document.querySelector<HTMLElement>("#quality-readout");
+
+if (!canvas || !bootPanel || !bootStatus || !qualityReadout) {
+  throw new Error("UTTARAKHAND GP: required application elements are missing.");
+}
+
+const quality = new QualityManager();
+let renderer: THREE.WebGLRenderer;
+
+try {
+  const context = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: quality.getSnapshot().profile.antialias,
+    depth: true,
+    stencil: false,
+    powerPreference: GAME_CONFIG.renderer.powerPreference,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: false
+  });
+
+  if (!context) throw new Error("WebGL2 is unavailable on this device.");
+
+  renderer = new THREE.WebGLRenderer({ canvas, context, antialias: quality.getSnapshot().profile.antialias });
+} catch (error) {
+  bootStatus.textContent = error instanceof Error ? error.message : "WEBGL2 INITIALIZATION FAILED";
+  throw error;
+}
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = GAME_CONFIG.renderer.toneMappingExposure;
+renderer.shadowMap.enabled = quality.getSnapshot().profile.shadows;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(GAME_CONFIG.renderer.clearColor);
+scene.fog = new THREE.FogExp2(0x9ab7c0, 0.00115);
+
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 5000);
+camera.position.set(0, 8, 19);
+camera.lookAt(0, 0, 0);
+
+const hemiLight = new THREE.HemisphereLight(0xc8e8f0, 0x263b36, 2.0);
+scene.add(hemiLight);
+
+const sun = new THREE.DirectionalLight(0xfff4dc, 3.2);
+sun.position.set(-35, 70, 25);
+sun.castShadow = quality.getSnapshot().profile.shadows;
+sun.shadow.mapSize.setScalar(quality.getSnapshot().profile.shadowMapSize);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 220;
+sun.shadow.camera.left = -65;
+sun.shadow.camera.right = 65;
+sun.shadow.camera.top = 65;
+sun.shadow.camera.bottom = -65;
+scene.add(sun);
+
+const roadMaterial = new THREE.MeshStandardMaterial({
+  color: 0x30383b,
+  roughness: 0.88,
+  metalness: 0.08
+});
+const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 420), roadMaterial);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, -0.12, -115);
+road.receiveShadow = true;
+scene.add(road);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(900, 900),
+  new THREE.MeshStandardMaterial({ color: 0x394c43, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.28;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const mountainMaterial = new THREE.MeshStandardMaterial({ color: 0x627c7d, roughness: 0.96 });
+for (let i = 0; i < 12; i += 1) {
+  const geometry = new THREE.IcosahedronGeometry(1, 2);
+  const mountain = new THREE.Mesh(geometry, mountainMaterial);
+  const side = i % 2 === 0 ? -1 : 1;
+  mountain.position.set(side * (35 + (i % 3) * 13), 12 + (i % 4) * 5, -35 - i * 27);
+  mountain.scale.set(18 + (i % 4) * 5, 20 + (i % 5) * 7, 13 + (i % 3) * 6);
+  mountain.rotation.y = i * 0.63;
+  mountain.receiveShadow = true;
+  scene.add(mountain);
+}
+
+const paint = new THREE.MeshPhysicalMaterial({
+  color: 0x00aebf,
+  metalness: 0.82,
+  roughness: 0.23,
+  clearcoat: 1,
+  clearcoatRoughness: 0.12
+});
+const vehicle = new THREE.Group();
+const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.62, 4.15), paint);
+chassis.position.y = 0.78;
+chassis.castShadow = true;
+vehicle.add(chassis);
+const cabin = new THREE.Mesh(
+  new THREE.BoxGeometry(1.62, 0.62, 1.9),
+  new THREE.MeshPhysicalMaterial({ color: 0x10232a, metalness: 0.35, roughness: 0.12, transmission: 0.12, transparent: true, opacity: 0.92 })
+);
+cabin.position.set(0, 1.34, -0.15);
+cabin.castShadow = true;
+vehicle.add(cabin);
+const wheelMaterial = new THREE.MeshStandardMaterial({ color: 0x101416, roughness: 0.84 });
+for (const x of [-1.08, 1.08]) {
+  for (const z of [-1.38, 1.38]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 24), wheelMaterial);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, 0.48, z);
+    wheel.castShadow = true;
+    vehicle.add(wheel);
+  }
+}
+vehicle.position.set(0, 0, 3);
+scene.add(vehicle);
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+let resizeObserver: ResizeObserver | undefined;
+
+function resize(): void {
+  const width = Math.max(1, canvas.clientWidth);
+  const height = Math.max(1, canvas.clientHeight);
+  const snapshot = quality.getSnapshot();
+  renderer.setPixelRatio(snapshot.devicePixelRatio);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
+resizeObserver = new ResizeObserver(resize);
+resizeObserver.observe(canvas);
+quality.subscribe((snapshot) => {
+  qualityReadout.textContent = `QUALITY: ${snapshot.tier}`;
+  renderer.shadowMap.enabled = snapshot.profile.shadows;
+  sun.castShadow = snapshot.profile.shadows;
+  sun.shadow.mapSize.setScalar(snapshot.profile.shadowMapSize);
+  resize();
+});
+
+function animate(): void {
+  const delta = Math.min(clock.getDelta(), 0.05);
+  elapsed += delta;
+  quality.recordFrame(delta * 1000);
+
+  vehicle.position.y = Math.sin(elapsed * 1.8) * 0.025;
+  vehicle.rotation.z = Math.sin(elapsed * 0.55) * 0.012;
+  camera.position.x = Math.sin(elapsed * 0.12) * 0.35;
+  camera.lookAt(0, 0.8, -7);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+
+window.addEventListener("contextmenu", (event) => event.preventDefault());
+window.addEventListener("orientationchange", resize);
+bootStatus.textContent = "WEBGL2 ONLINE · INITIALIZING HIMALAYAN WORLD";
+resize();
+animate();
+window.setTimeout(() => bootPanel.classList.add("ready"), 900);
+
+window.addEventListener("beforeunload", () => {
+  resizeObserver?.disconnect();
+  renderer.dispose();
+});
