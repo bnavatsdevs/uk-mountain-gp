@@ -123,7 +123,7 @@ let cameraView: CameraView = "chase";
 let speed = 0;
 let nitroCharge = 100;
 let raceElapsed = 0;
-let raceDistance=0;let checkpointIndex=0;let lap=1;const checkpoints=[44,88,132,176,220];
+let raceDistance=0;let checkpointIndex=0;let completedLaps=0;let lap=1;const checkpoints=[44,88,132,176,220];
 const hud = new HUD();
 const minimap = new Minimap();
 const touchControls = new TouchControls(input => { touchInput = input; });
@@ -168,7 +168,7 @@ function animate():void {
   vehicle.rotation.z=THREE.MathUtils.lerp(vehicle.rotation.z,-touchInput.steer*0.09,Math.min(1,delta*8));
   raceDistance+=speed*delta/3.6;
   const distance=raceDistance;
-  if(checkpointIndex<checkpoints.length && raceDistance>=checkpoints[checkpointIndex]){checkpointIndex+=1;if(checkpointIndex===checkpoints.length){checkpointIndex=0;lap=Math.min(3,lap+1);}}
+  if(checkpointIndex<checkpoints.length && raceDistance>=completedLaps*220+checkpoints[checkpointIndex]){checkpointIndex+=1;if(checkpointIndex===checkpoints.length){checkpointIndex=0;completedLaps+=1;lap=Math.min(3,completedLaps+1);if(completedLaps>=3)speed=0;}}
   const cameraTargets:Record<CameraView,{position:THREE.Vector3;look:THREE.Vector3}> = {
     chase:{position:new THREE.Vector3(vehicle.position.x,7.5,vehicle.position.z+13),look:new THREE.Vector3(vehicle.position.x,0.9,vehicle.position.z-8)},
     hood:{position:new THREE.Vector3(vehicle.position.x,2.15,vehicle.position.z-1.15),look:new THREE.Vector3(vehicle.position.x,1.8,vehicle.position.z-28)},
