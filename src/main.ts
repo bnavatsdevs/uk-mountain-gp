@@ -26,7 +26,7 @@ const menuCss=document.createElement('style');menuCss.textContent='.ugp-start-me
 let selectedStage=0,vehicleMode=0;mainMenu.querySelectorAll('[data-stage]').forEach((button)=>button.addEventListener('click',()=>{selectedStage=Number((button as HTMLButtonElement).dataset.stage);mainMenu.querySelectorAll('[data-stage]').forEach((item)=>item.classList.toggle('active',item===button));}));
 mainMenu.querySelector('[data-solo]')!.addEventListener('click',()=>mainMenu.remove());
 mainMenu.querySelector('[data-multi]')!.addEventListener('click',()=>lobby.open());
-mainMenu.querySelector('[data-vehicle]')!.addEventListener('click',(event)=>{vehicleMode=1-vehicleMode;const button=event.currentTarget as HTMLButtonElement;button.textContent=vehicleMode?'VEHICLE: BIKE':'VEHICLE: CAR';vehicle.scale.setScalar(vehicleMode?.78:1);});
+mainMenu.querySelector('[data-vehicle]')!.addEventListener('click',(event)=>{vehicleMode=1-vehicleMode;const button=event.currentTarget as HTMLButtonElement;button.textContent=vehicleMode?'VEHICLE: BIKE':'VEHICLE: CAR';vehicle.scale.setScalar(vehicleMode ? 0.78 : 1);});
 const inviteRoom = new URLSearchParams(window.location.search).get("room");
 if (inviteRoom && /^[A-Z0-9]{4}$/i.test(inviteRoom)) multiplayerRooms.joinRoom(inviteRoom);
 let renderer: THREE.WebGLRenderer;
