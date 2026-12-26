@@ -7,7 +7,7 @@ export class GameRenderer {
   private readonly unsubscribe: () => void;
   private resizeObserver?: ResizeObserver;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly quality: QualityManager) {
+  constructor(readonly canvas: HTMLCanvasElement, quality: QualityManager) {
     const profile = quality.getSnapshot().profile;
     const context = canvas.getContext("webgl2", {
       alpha: false, antialias: profile.antialias, depth: true, stencil: false,

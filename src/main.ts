@@ -12,11 +12,12 @@ if (!canvas || !bootPanel || !bootStatus || !qualityReadout) {
   throw new Error("UTTARAKHAND GP: required application elements are missing.");
 }
 
+const gameCanvas = canvas;
 const quality = new QualityManager();
 let renderer: THREE.WebGLRenderer;
 
 try {
-  const context = canvas.getContext("webgl2", {
+  const context = gameCanvas.getContext("webgl2", {
     alpha: false,
     antialias: quality.getSnapshot().profile.antialias,
     depth: true,
@@ -28,7 +29,7 @@ try {
 
   if (!context) throw new Error("WebGL2 is unavailable on this device.");
 
-  renderer = new THREE.WebGLRenderer({ canvas, context, antialias: quality.getSnapshot().profile.antialias });
+  renderer = new THREE.WebGLRenderer({ canvas: gameCanvas, context, antialias: quality.getSnapshot().profile.antialias });
 } catch (error) {
   bootStatus.textContent = error instanceof Error ? error.message : "WEBGL2 INITIALIZATION FAILED";
   throw error;
@@ -132,8 +133,8 @@ let elapsed = 0;
 let resizeObserver: ResizeObserver | undefined;
 
 function resize(): void {
-  const width = Math.max(1, canvas.clientWidth);
-  const height = Math.max(1, canvas.clientHeight);
+  const width = Math.max(1, gameCanvas.clientWidth);
+  const height = Math.max(1, gameCanvas.clientHeight);
   const snapshot = quality.getSnapshot();
   renderer.setPixelRatio(snapshot.devicePixelRatio);
   renderer.setSize(width, height, false);
@@ -142,7 +143,7 @@ function resize(): void {
 }
 
 resizeObserver = new ResizeObserver(resize);
-resizeObserver.observe(canvas);
+resizeObserver.observe(gameCanvas);
 quality.subscribe((snapshot) => {
   qualityReadout.textContent = `QUALITY: ${snapshot.tier}`;
   renderer.shadowMap.enabled = snapshot.profile.shadows;
