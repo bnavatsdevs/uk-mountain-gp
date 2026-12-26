@@ -22,8 +22,8 @@ export class QualityManager {
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
     const cores = navigator.hardwareConcurrency ?? 4;
     const mobile = matchMedia("(pointer: coarse)").matches;
-    if (memory >= 8 && cores >= 8 && !mobile) return "HIGH";
-    if (memory <= 3 || cores <= 4) return "PERFORMANCE";
+    if (memory >= 8 && cores >= 8 && !mobile) return "BALANCED";
+    if (memory <= 3 || cores <= 4 || mobile) return "PERFORMANCE";
     return "BALANCED";
   }
 

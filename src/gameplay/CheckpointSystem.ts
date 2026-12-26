@@ -5,6 +5,7 @@ export interface CheckpointProgress { readonly current: number; readonly total: 
 
 export class CheckpointSystem {
   private index = 0;
+  private armed = true;
   private readonly checkpoints: Checkpoint[];
 
   constructor(points: readonly THREE.Vector3[], radius = 12) {
@@ -13,7 +14,8 @@ export class CheckpointSystem {
 
   update(position: THREE.Vector3): CheckpointProgress {
     const next = this.checkpoints[this.index];
-    if (next && position.distanceToSquared(next.position) <= next.radius * next.radius) this.index += 1;
+    if (next && this.armed && position.distanceToSquared(next.position) <= next.radius * next.radius) { this.index += 1; this.armed = false; }
+    else if (next && !this.armed && position.distanceToSquared(next.position) > next.radius * next.radius * 2.25) this.armed = true;
     return this.getProgress();
   }
 
@@ -22,5 +24,5 @@ export class CheckpointSystem {
     return { current: this.index, total, completed: this.index >= total, fraction: total ? this.index / total : 1 };
   }
 
-  reset(): void { this.index = 0; }
+  reset(): void { this.index = 0; this.armed = true; }
 }

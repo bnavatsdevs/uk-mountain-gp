@@ -39,15 +39,15 @@ renderer.shadowMap.enabled = quality.getSnapshot().profile.shadows;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(GAME_CONFIG.renderer.clearColor);
-scene.fog = new THREE.FogExp2(0x9ab7c0, 0.00115);
+scene.background = new THREE.Color(0x8fc7df);
+scene.fog = new THREE.FogExp2(0xb8d7c7, 0.00042);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 5000);
 camera.position.set(0, 8, 19);
 camera.lookAt(0, 0, 0);
 
-const hemiLight = new THREE.HemisphereLight(0xc8e8f0, 0x263b36, 2.0);
+const hemiLight = new THREE.HemisphereLight(0xe8f7ff, 0x52724b, 2.6);
 scene.add(hemiLight);
-const sun = new THREE.DirectionalLight(0xfff4dc, 3.2);
+const sun = new THREE.DirectionalLight(0xfff1d8, 3.8);
 sun.position.set(-35, 70, 25);
 sun.castShadow = quality.getSnapshot().profile.shadows;
 sun.shadow.mapSize.setScalar(quality.getSnapshot().profile.shadowMapSize);
@@ -59,19 +59,24 @@ sun.shadow.camera.top = 65;
 sun.shadow.camera.bottom = -65;
 scene.add(sun);
 
-const roadMaterial = new THREE.MeshStandardMaterial({ color:0x30383b, roughness:0.88, metalness:0.08 });
+const roadMaterial = new THREE.MeshStandardMaterial({ color:0x424b4d, roughness:0.88, metalness:0.08 });
 const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 420), roadMaterial);
 road.rotation.x = -Math.PI / 2;
 road.position.set(0, -0.12, -115);
 road.receiveShadow = true;
 scene.add(road);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color:0x394c43, roughness:1 }));
+const laneMaterial=new THREE.MeshStandardMaterial({color:0xf5f5e9,roughness:.72});
+for(const x of [-5.7,5.7]){const line=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,420),laneMaterial);line.position.set(x,-.095,-115);scene.add(line);}
+const centerLine=new THREE.Mesh(new THREE.BoxGeometry(.12,.026,420),new THREE.MeshStandardMaterial({color:0xf2d45b,roughness:.8}));centerLine.position.set(0,-.094,-115);scene.add(centerLine);
+const curbLight=new THREE.MeshStandardMaterial({color:0xf2f2e9,roughness:.9}),curbDark=new THREE.MeshStandardMaterial({color:0x182126,roughness:.9});
+for(const side of [-1,1])for(let i=0;i<42;i++){const block=new THREE.Mesh(new THREE.BoxGeometry(.85,.55,3.2),i%2?curbDark:curbLight);block.position.set(side*9.7,.08,-i*9-8);scene.add(block);}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color:0x547b4e, roughness:1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.28;
 ground.receiveShadow = true;
 scene.add(ground);
 
-const mountainMaterial = new THREE.MeshStandardMaterial({ color:0x627c7d, roughness:0.96 });
+const mountainMaterial = new THREE.MeshStandardMaterial({ color:0x527f83, roughness:0.96 });
 for (let i=0;i<12;i+=1) {
   const mountain = new THREE.Mesh(new THREE.IcosahedronGeometry(1,2), mountainMaterial);
   const side = i%2===0 ? -1 : 1;
@@ -108,6 +113,7 @@ let cameraView: CameraView = "chase";
 let speed = 0;
 let nitroCharge = 100;
 let raceElapsed = 0;
+let raceDistance=0;let checkpointIndex=0;let lap=1;const checkpoints=[44,88,132,176,220];
 const hud = new HUD();
 const minimap = new Minimap();
 const touchControls = new TouchControls(input => { touchInput = input; });
@@ -115,6 +121,7 @@ const cameraSelector = new CameraSelector(view => { cameraView = view; });
 
 const clock = new THREE.Clock();
 let elapsed = 0;
+let firstFrame=false;
 let resizeObserver: ResizeObserver | undefined;
 function resize():void {
   const width=Math.max(1,gameCanvas.clientWidth),height=Math.max(1,gameCanvas.clientHeight);
@@ -149,7 +156,9 @@ function animate():void {
   vehicle.position.x=THREE.MathUtils.clamp(vehicle.position.x+touchInput.steer*delta*(2.4+speed*0.018),-6.5,6.5);
   vehicle.position.y=Math.sin(elapsed*1.8)*0.025;
   vehicle.rotation.z=THREE.MathUtils.lerp(vehicle.rotation.z,-touchInput.steer*0.09,Math.min(1,delta*8));
-  const distance=elapsed*speed/3.6;
+  raceDistance+=speed*delta/3.6;
+  const distance=raceDistance;
+  if(checkpointIndex<checkpoints.length && raceDistance>=checkpoints[checkpointIndex]){checkpointIndex+=1;if(checkpointIndex===checkpoints.length){checkpointIndex=0;lap=Math.min(3,lap+1);}}
   const cameraTargets:Record<CameraView,{position:THREE.Vector3;look:THREE.Vector3}> = {
     chase:{position:new THREE.Vector3(vehicle.position.x,7.5,vehicle.position.z+13),look:new THREE.Vector3(vehicle.position.x,0.9,vehicle.position.z-8)},
     hood:{position:new THREE.Vector3(vehicle.position.x,2.15,vehicle.position.z-1.15),look:new THREE.Vector3(vehicle.position.x,1.8,vehicle.position.z-28)},
@@ -161,8 +170,9 @@ function animate():void {
   camera.lookAt(target.look);
   minimap.update({x:vehicle.position.x,z:-distance});
   const rpm=900+speed*34+(nitroActive?900:0);
-  hud.update({speedKph:speed,gear:Math.max(1,Math.min(6,Math.floor(speed/32)+1)),rpm,lap:Math.floor(distance/220)+1,totalLaps:3,lapTimeMs:(raceElapsed*1000)%90000,bestLapMs:null,nitro:nitroCharge,position:1,totalRacers:1,stage:"UTTARAKHAND"});
+  hud.update({speedKph:speed,gear:Math.max(1,Math.min(6,Math.floor(speed/32)+1)),rpm,lap:Math.min(3,lap),totalLaps:3,lapTimeMs:(raceElapsed*1000)%90000,bestLapMs:null,nitro:nitroCharge,position:1,totalRacers:1,stage:"UTTARAKHAND"});
   renderer.render(scene,camera);
+  if(!firstFrame){firstFrame=true;bootPanel.classList.add("ready");}
   requestAnimationFrame(animate);
 }
 
@@ -188,7 +198,7 @@ window.addEventListener("orientationchange",resize);
 bootStatus.textContent="WEBGL2 ONLINE · INITIALIZING HIMALAYAN WORLD";
 resize();
 animate();
-window.setTimeout(()=>bootPanel.classList.add("ready"),900);
+
 
 window.addEventListener("beforeunload",()=>{
   resizeObserver?.disconnect();
