@@ -183,7 +183,7 @@ function animate():void {
   engineAudio.update({speed,rpm,gear:Math.max(1,Math.min(6,Math.floor(speed/32)+1)),steering:touchInput.steer,throttle,brake,nitro:nitroActive?1:0,driftAngle:Math.abs(touchInput.steer)*Math.min(speed/120,0.7),leanAngle:0});
   hud.update({speedKph:speed,gear:Math.max(1,Math.min(6,Math.floor(speed/32)+1)),rpm,lap:Math.min(3,lap),totalLaps:3,lapTimeMs:(raceElapsed*1000)%90000,bestLapMs:null,nitro:nitroCharge,position:1,totalRacers:1,stage:"UTTARAKHAND"});
   renderer.render(scene,camera);
-  if(!firstFrame){firstFrame=true;bootPanel.classList.add("ready");}
+  if(!firstFrame){firstFrame=true;bootPanel?.classList.add("ready");}
   requestAnimationFrame(animate);
 }
 
