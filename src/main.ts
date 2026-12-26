@@ -221,5 +221,6 @@ window.addEventListener("beforeunload",()=>{
   cameraSelector.dispose();
   window.removeEventListener("keydown",onKeyDown);
   window.removeEventListener("keyup",onKeyUp);
-  engineAudio.dispose();\n  renderer.dispose();
+  engineAudio.dispose();
+  renderer.dispose();
 });
